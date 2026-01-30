@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gmail Ranger Shop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    :root { --primary: #22c55e; --accent: #3b82f6; --bg: #0f172a; }
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background: radial-gradient(circle at top left, #1e293b, #0f172a);
+        color: white; min-height: 100vh; overflow-x: hidden;
+    }
+    .glass {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 1.5rem;
+    }
+    .balance-card {
+        background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+        box-shadow: 0 20px 40px rgba(34, 197, 94, 0.25);
+        border-radius: 2rem;
+    }
+    .page { display: none; animation: slideUp 0.4s ease-out; }
+    .page.active { display: block; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .nav-item { transition: 0.3s; opacity: 0.5; font-size: 1.5rem; border: none; background: none; cursor: pointer; }
+    .nav-item.active { opacity: 1; transform: translateY(-5px); filter: drop-shadow(0 0 8px var(--primary)); }
+    input, select { background: rgba(0,0,0,0.3) !important; border: 1px solid rgba(255,255,255,0.1) !important; color: white !important; }
+    .btn-primary { background: linear-gradient(135deg, #22c55e, #16a34a); box-shadow: 0 10px 20px rgba(34, 197, 94, 0.2); transition: 0.3s; cursor: pointer; }
+      
+    #notifPanel { display: none; position: fixed; top: 80px; right: 20px; width: 310px; max-height: 480px; z-index: 100; overflow-y: auto; border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); border-radius: 1rem; }
+    .notif-badge { position: absolute; top: -2px; right: -2px; height: 12px; width: 12px; background: #ef4444; border-radius: 50%; display: none; box-shadow: 0 0 10px rgba(239, 68, 68, 0.8); animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    
+    /* Premium Header Style */
+    .premium-user-container {
+        position: relative;
+        background: rgba(255, 255, 255, 0.03);
+        padding: 8px 15px;
+        border-radius: 12px;
+        border: 1px solid rgba(34, 197, 94, 0.2);
+        box-shadow: inset 0 0 15px rgba(34, 197, 94, 0.05);
+    }
+    .user-glow {
+        position: absolute;
+        left: 0; top: 50%;
+        transform: translateY(-50%);
+        height: 60%; width: 3px;
+        background: #22c55e;
+        border-radius: 10px;
+        box-shadow: 0 0 12px #22c55e;
+        animation: glowPulse 2s infinite;
+    }
+    @keyframes glowPulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+    .stat-glow { animation: statGlow 3s infinite alternate; }
+    @keyframes statGlow { from { box-shadow: 0 0 5px rgba(34, 197, 94, 0.1); } to { box-shadow: 0 0 15px rgba(34, 197, 94, 0.3); } }
+    .animate-slideUp { animation: slideInUp 0.5s ease-out; }
+    @keyframes slideInUp { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: translateY(0); } }
+
+    #auth-section { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+    .hidden { display: none !important; }
+
+    #whatsapp-btn {
+        position: fixed; bottom: 100px; right: 20px; z-index: 999;
+        cursor: grab; transition: transform 0.2s; touch-action: none;
+    }
+    #whatsapp-btn img { width: 55px; height: 55px; filter: drop-shadow(0 10px 15px rgba(34, 197, 94, 0.4)); }
+</style>
+
+</head>
+<body class="max-w-md mx-auto pb-24">
+
+<div id="whatsapp-btn" onmousedown="dragStart(event)" ontouchstart="dragStart(event)">
+    <a id="waLink" href="https://wa.me/8801566032537" target="_blank">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="Support">
+    </a>
+</div>
+
+<div id="auth-section" class="animate-slideUp">
+    <div class="glass p-8 w-full space-y-6">
+        <div class="text-center">
+            <h1 class="text-3xl font-bold text-green-400">Cash Reward</h1>
+            <p id="auth-subtitle" class="text-gray-400 text-sm mt-1">Join the elite earning platform</p>
+        </div>
+        <div id="auth-form" class="space-y-4">
+            <div id="signup-extra">
+                <input id="regName" type="text" placeholder="Full Name" class="w-full p-4 rounded-xl outline-none mb-4">
+            </div>
+            <input id="regEmail" type="email" placeholder="Gmail Address (@gmail.com)" class="w-full p-4 rounded-xl outline-none">
+            <input id="regPass" type="password" placeholder="Password" class="w-full p-4 rounded-xl outline-none">
+            <div id="signup-extra-ref">
+                <input id="regRef" type="text" placeholder="Referral Code (Optional)" class="w-full p-4 rounded-xl outline-none mt-2 border-dashed border-green-500/30">
+            </div>
+        </div>
+        <button onclick="playClick(); handleAuth()" id="authBtn" class="btn-primary w-full py-4 rounded-xl font-bold">Sign Up</button>
+        <p class="text-center text-sm text-gray-400">
+            <span id="toggleText">Already have an account?</span>
+            <button onclick="toggleAuth()" class="text-green-400 font-bold ml-1" id="toggleBtn">Login</button>
+        </p>
+    </div>
+</div>
+
+<div id="main-app" class="hidden">
+    <header class="p-6 flex justify-between items-center relative">
+        <div class="premium-user-container">
+            <div class="user-glow"></div>
+            <p class="text-[9px] uppercase font-bold tracking-[0.15em] text-green-500/80 mb-0.5">Active Member</p>
+            <h2 id="userDisplay" class="text-[13px] font-bold text-white tracking-wide truncate max-w-[120px]">...</h2>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="playClick(); showPage('referral', this)" class="h-10 w-10 glass flex items-center justify-center rounded-full text-lg">👥</button>
+            <button onclick="playClick(); toggleNotif()" class="h-10 w-10 glass flex items-center justify-center relative text-lg rounded-full">
+                🔔 <div id="notifDot" class="notif-badge border-2 border-[#0f172a]"></div>
+            </button>
+            <button onclick="playClick(); confirmLogout()" class="h-10 w-10 glass flex items-center justify-center rounded-full text-lg">🚪</button>
+        </div>
+        <div id="notifPanel" class="glass p-4">
+            <div class="flex justify-between items-center border-b border-white/10 pb-3 mb-4">
+                <h4 class="text-xs font-bold uppercase tracking-widest text-emerald-400">Activity Hub</h4>
+                <button onclick="playClick(); toggleNotif()" class="text-[10px] text-gray-500 hover:text-white transition">CLOSE</button>
+            </div>
+            <div id="notifList" class="space-y-3 max-h-80 overflow-y-auto">
+                <p class="text-center text-gray-500 text-xs py-4">No new notifications</p>
+            </div>
+        </div>
+    </header>
+
+    <div id="dashboard" class="page active p-5 space-y-6">
+        <div class="balance-card p-8 text-center relative overflow-hidden">
+            <p class="text-white/80 text-sm mb-1">Available Balance</p>
+            <h1 class="text-5xl font-bold tracking-tighter">$<span id="balanceEl">0.00</span></h1>
+            <div class="mt-4 inline-block bg-black/20 px-4 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider">Verified Account</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div class="glass p-5 text-center"><p class="text-gray-400 text-[10px] mb-1">TOTAL TASKS</p><b id="totalEl" class="text-xl">0</b></div>
+            <div class="glass p-5 text-center text-yellow-400"><p class="text-yellow-400/80 text-[10px] mb-1">PENDING</p><b id="pendingEl" class="text-xl font-bold">0</b></div>
+            <div class="glass p-5 text-center text-green-400"><p class="text-green-400 text-[10px] mb-1">PAID STATUS</p><b id="paidEl" class="text-xl font-bold">0</b></div>
+            <div class="glass p-5 text-center text-red-400"><p class="text-red-400 text-[10px] mb-1">REJECTED</p><b id="rejectedEl" class="text-xl font-bold">0</b></div>
+        </div>
+
+        <div class="glass p-4 stat-glow relative overflow-hidden border border-emerald-500/20">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Global Live Feed</p>
+                </div>
+                <div id="liveClock" class="text-[9px] font-mono text-gray-500"></div>
+            </div>
+            <div id="liveStats" class="h-10 flex items-center justify-center overflow-hidden">
+                <p class="text-xs text-gray-500 animate-pulse">Syncing transactions...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="submit" class="page p-5">
+        <div class="glass p-6 space-y-4">
+            <h3 class="text-lg font-bold mb-2 text-center">Submit Documentation</h3>
+            <select id="taskType" class="w-full p-4 rounded-xl outline-none focus:ring-2 focus:ring-green-500">
+                <option value="">Select Platform</option>
+                <option id="optGmail" value="Gmail">Gmail</option>
+                <option id="optFb" value="Facebook">Facebook</option>
+                <option id="optInsta" value="Instagram">Instagram</option>
+            </select>
+            <div id="taskFields" class="space-y-3"></div>
+            <div id="rateInfo" class="hidden flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/10">
+                <span class="text-xs text-gray-400 uppercase">Task Reward:</span>
+                <span class="text-green-400 font-bold">$<span id="liveRate">0.00</span></span>
+            </div>
+            <button onclick="playClick(); submitTask()" class="btn-primary w-full py-4 rounded-xl font-bold mt-2">Submit Task</button>
+        </div>
+    </div>
+
+    <div id="history" class="page p-5">
+        <h3 class="text-lg font-bold mb-4">Work History</h3>
+        <div id="historyBody" class="space-y-3"></div>
+    </div>
+
+    <div id="withdraw" class="page p-5 space-y-4">
+        <div class="glass p-6 text-center">
+            <p class="text-gray-400 text-sm mb-1">Withdrawable Balance</p>
+            <h2 class="text-3xl font-bold text-green-400">$<span id="withdrawBalance">0.00</span></h2>
+        </div>
+        <div class="glass p-6 space-y-4">
+            <input id="withdrawAmount" type="number" class="w-full p-4 rounded-xl outline-none" placeholder="Enter Amount ($)">
+            <select id="withdrawMethod" class="w-full p-4 rounded-xl outline-none">
+                <option value="">Loading Wallets...</option>
+            </select>
+            <input id="withdrawAccount" class="w-full p-4 rounded-xl outline-none" placeholder="Account Details">
+            <button onclick="playClick(); confirmWithdraw()" class="btn-primary w-full py-4 rounded-xl font-bold">Confirm Withdrawal</button>
+        </div>
+    </div>
+
+    <div id="referral" class="page p-5 space-y-4">
+        <h3 class="text-lg font-bold mb-2">Referral Program</h3>
+        <div class="glass p-6 text-center space-y-3">
+            <p class="text-gray-400 text-xs">YOUR REFERRAL CODE</p>
+            <div class="flex items-center justify-center gap-2">
+                <code id="myRefCode" class="bg-black/40 px-4 py-2 rounded-lg text-green-400 font-bold tracking-widest">---</code>
+                <button onclick="copyRef()" class="p-2 bg-white/10 rounded-lg hover:bg-white/20 transition">📋</button>
+            </div>
+            <div class="inline-block px-3 py-1 bg-emerald-500/10 rounded-full border border-emerald-500/20">
+                <p class="text-[10px] text-emerald-400 font-bold uppercase tracking-tighter">
+                    Bonus: <span id="currentRefComm">0</span>% Commission
+                </p>
+            </div>
+            <p class="text-[10px] text-gray-500 italic">Share your code and earn from every paid task of your referrals!</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div class="glass p-5 text-center">
+                <p class="text-gray-400 text-[10px] mb-1">TOTAL REFERRALS</p>
+                <b id="refCount" class="text-xl">0</b>
+            </div>
+            <div class="glass p-5 text-center">
+                <p class="text-emerald-400 text-[10px] mb-1">REF EARNINGS</p>
+                <b id="refEarnings" class="text-xl font-bold text-emerald-400">$0.00</b>
+            </div>
+        </div>
+
+        <div class="glass p-5">
+            <h4 class="text-xs font-bold mb-4 uppercase tracking-widest border-b border-white/5 pb-2">Your Referral List</h4>
+            <div id="refList" class="space-y-3 max-h-60 overflow-y-auto">
+                <p class="text-center text-gray-600 text-xs py-4">No referrals yet</p>
+            </div>
+        </div>
+    </div>
+
+    <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[92%] glass p-4 flex justify-around items-center z-50">
+        <button onclick="playClick(); showPage('dashboard', this)" class="nav-item active">🏠</button>
+        <button onclick="playClick(); showPage('submit', this)" class="nav-item">🛠️</button>
+        <button onclick="playClick(); showPage('history', this)" class="nav-item">📜</button>
+        <button onclick="playClick(); showPage('withdraw', this)" class="nav-item">💸</button>
+    </nav>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getFirestore, addDoc, collection, serverTimestamp, query, where, onSnapshot, orderBy, doc, getDocs, limit, setDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+  
+    const firebaseConfig = {
+
+  apiKey: "AIzaSyCAx9ghOGt_Vu3Bp0MbnRARBJNS0zcmJHU",
+
+  authDomain: "ranger-shop.firebaseapp.com",
+
+  databaseURL: "https://ranger-shop-default-rtdb.firebaseio.com",
+
+  projectId: "ranger-shop",
+
+  storageBucket: "ranger-shop.firebasestorage.app",
+
+  messagingSenderId: "354756499093",
+
+  appId: "1:354756499093:web:6671322c203a4e06106d9c"
+
+};
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+  
+    let userId = localStorage.getItem("premium_uid") || null;
+    let isLogin = false;
+    let adminSettings = { gmailRate: 0, fbRate: 0, instaRate: 0, minWithdraw: 5, refBonus: 0, waNumber: "8801566032537" };
+    let activeAdminMsg = null;
+    let lastSeenNotifCount = parseInt(localStorage.getItem("lastSeenNotifCount") || 0);
+  
+    // --- DRAGGABLE LOGIC ---
+    let waBtn = document.getElementById("whatsapp-btn");
+    let active = false, currentX, currentY, initialX, initialY, xOffset = 0, yOffset = 0;
+
+    window.dragStart = (e) => {
+        if (e.type === "touchstart") { initialX = e.touches[0].clientX - xOffset; initialY = e.touches[0].clientY - yOffset; }
+        else { initialX = e.clientX - xOffset; initialY = e.clientY - yOffset; }
+        if (e.target === waBtn || waBtn.contains(e.target)) { active = true; }
+    }
+    const drag = (e) => {
+        if (active) {
+            e.preventDefault();
+            if (e.type === "touchmove") { currentX = e.touches[0].clientX - initialX; currentY = e.touches[0].clientY - initialY; }
+            else { currentX = e.clientX - initialX; currentY = initialY; } // Simple fix for drag
+            xOffset = currentX; yOffset = currentY;
+            waBtn.style.transform = "translate3d(" + currentX + "px, " + currentY + "px, 0)";
+        }
+    }
+    const dragEnd = () => { initialX = currentX; initialY = currentY; active = false; }
+    document.addEventListener("mousemove", drag); document.addEventListener("mouseup", dragEnd);
+    document.addEventListener("touchmove", drag, {passive: false}); document.addEventListener("touchend", dragEnd);
+
+    // --- AUTH LOGIC ---
+    window.toggleAuth = () => {
+        isLogin = !isLogin;
+        document.getElementById('authBtn').innerText = isLogin ? "Login" : "Sign Up";
+        document.getElementById('signup-extra').style.display = isLogin ? "none" : "block";
+        document.getElementById('signup-extra-ref').style.display = isLogin ? "none" : "block";
+        document.getElementById('toggleBtn').innerText = isLogin ? "Sign Up" : "Login";
+    };
+  
+    window.handleAuth = async () => {
+        const email = document.getElementById('regEmail').value.trim().toLowerCase();
+        const pass = document.getElementById('regPass').value.trim();
+        const name = document.getElementById('regName').value.trim();
+        const refBy = document.getElementById('regRef').value.trim().toUpperCase();
+
+        if(!email || !pass || (!isLogin && !name)) return Swal.fire("Error", "Fill all fields", "warning");
+
+        // GMAIL VALIDATION
+        if(!isLogin && !email.endsWith("@gmail.com")) {
+            return Swal.fire({
+                icon: 'error',
+                title: 'Invalid Email',
+                text: 'Please use a valid Gmail address ending with @gmail.com',
+                background: '#1e293b',
+                color: '#fff',
+                confirmButtonColor: '#22c55e'
+            });
+        }
+  
+        Swal.fire({ title: 'Processing...', didOpen: () => Swal.showLoading() });
+        try {
+            if(isLogin) {
+                const q = query(collection(db, "users"), where("email", "==", email), where("password", "==", pass));
+                const snap = await getDocs(q);
+                if(snap.empty) throw new Error("Invalid Credentials");
+                userId = snap.docs[0].id;
+                localStorage.setItem("premium_uname", snap.docs[0].data().name);
+            } else {
+                const emailCheck = query(collection(db, "users"), where("email", "==", email));
+                const emailSnap = await getDocs(emailCheck);
+                if(!emailSnap.empty) throw new Error("Email already registered!");
+
+                const myRefCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+                let referralOwnerUid = "";
+                if(refBy) {
+                    const refQ = query(collection(db, "users"), where("referralCode", "==", refBy));
+                    const refSnap = await getDocs(refQ);
+                    if(!refSnap.empty) { referralOwnerUid = refSnap.docs[0].id; }
+                }
+                const docRef = await addDoc(collection(db, "users"), { 
+                    name, email, password: pass, referralCode: myRefCode, referredBy: referralOwnerUid,
+                    refEarnings: 0, createdAt: serverTimestamp() 
+                });
+                userId = docRef.id;
+                localStorage.setItem("premium_uname", name);
+            }
+            localStorage.setItem("premium_uid", userId);
+            location.reload();
+        } catch(e) { Swal.fire("Error", e.message, "error"); }
+    };
+
+    window.confirmLogout = () => {
+        Swal.fire({
+            title: 'Logout?',
+            text: "Are you sure you want to sign out?",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#22c55e',
+            cancelButtonColor: '#ef4444',
+            confirmButtonText: 'Yes, Logout!',
+            background: '#1e293b',
+            color: '#fff'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                localStorage.clear();
+                location.reload();
+            }
+        })
+    };
+  
+    if(userId) {
+        document.getElementById('auth-section').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+        document.getElementById('userDisplay').innerText = localStorage.getItem("premium_uname");
+        startApp();
+    }
+  
+    function startApp() {
+        onSnapshot(doc(db, "users", userId), (snap) => {
+            if(snap.exists()){
+                const data = snap.data();
+                document.getElementById('myRefCode').innerText = data.referralCode || "---";
+                document.getElementById('refEarnings').innerText = `$${(data.refEarnings || 0).toFixed(2)}`;
+            }
+        });
+
+        onSnapshot(query(collection(db, "users"), where("referredBy", "==", userId)), snap => {
+            const list = document.getElementById('refList');
+            document.getElementById('refCount').innerText = snap.size;
+            if(snap.empty) { list.innerHTML = `<p class="text-center text-gray-600 text-xs py-4">No referrals yet</p>`; }
+            else {
+                list.innerHTML = "";
+                snap.forEach(d => {
+                    const u = d.data();
+                    list.innerHTML += `<div class="flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5"><div class="flex items-center gap-3"><div class="h-8 w-8 bg-green-500/20 rounded-full flex items-center justify-center text-[10px] text-green-400 font-bold">${u.name.substring(0,1)}</div><div><p class="text-xs font-bold">${u.name}</p><p class="text-[9px] text-gray-500">Member</p></div></div></div>`;
+                });
+            }
+        });
+
+        onSnapshot(doc(db, "settings", "main"), (snap) => {
+            if (snap.exists()) {
+                adminSettings = snap.data();
+                document.getElementById('optGmail').style.display = adminSettings.gmailOn ? "block" : "none";
+                document.getElementById('optFb').style.display = adminSettings.fbOn ? "block" : "none";
+                document.getElementById('optInsta').style.display = adminSettings.instaOn ? "block" : "none";
+                document.getElementById('currentRefComm').innerText = adminSettings.refBonus || 0;
+                const wallets = adminSettings.walletMethods ? adminSettings.walletMethods.split(',') : ["Bkash"];
+                document.getElementById('withdrawMethod').innerHTML = wallets.map(w => `<option value="${w.trim()}">${w.trim()}</option>`).join('');
+                if(adminSettings.waNumber) document.getElementById('waLink').href = `https://wa.me/${adminSettings.waNumber}`;
+            }
+        });
+
+        onSnapshot(query(collection(db, "notifications"), orderBy("createdAt", "desc"), limit(15)), snap => {
+            const list = document.getElementById('notifList');
+            const dot = document.getElementById('notifDot');
+            let globalNotifs = [];
+            
+            snap.forEach(d => {
+                const data = d.data();
+                globalNotifs.push({ ...data, type: 'admin', id: d.id, timeStamp: data.createdAt });
+                if(data.displayTime && data.createdAt) {
+                    const expiry = data.createdAt.toMillis() + (data.displayTime * 60000);
+                    if(Date.now() < expiry) activeAdminMsg = data.message;
+                }
+            });
+
+            onSnapshot(query(collection(db, "submissions"), where("userId", "==", userId)), sSnap => {
+                onSnapshot(query(collection(db, "withdrawals"), where("userId", "==", userId)), wSnap => {
+                    let activityNotifs = [];
+                    sSnap.forEach(d => {
+                        const s = d.data();
+                        if(s.status !== 'pending') activityNotifs.push({ title: `Task ${s.status.toUpperCase()}`, message: `Your ${s.type} task is ${s.status}.`, type: s.status, timeStamp: s.createdAt });
+                    });
+                    wSnap.forEach(d => {
+                        const w = d.data();
+                        if(w.status !== 'pending') activityNotifs.push({ title: `Withdrawal ${w.status.toUpperCase()}`, message: `Your withdrawal of $${w.amount} is ${w.status}.`, type: w.status, timeStamp: w.createdAt });
+                    });
+
+                    let finalNotifs = [...globalNotifs, ...activityNotifs].sort((a,b) => {
+                        return (b.timeStamp?.seconds || 0) - (a.timeStamp?.seconds || 0);
+                    });
+
+                    if (finalNotifs.length > lastSeenNotifCount) {
+                        dot.style.display = "block";
+                    } else {
+                        dot.style.display = "none";
+                    }
+                    localStorage.setItem("currentNotifCount", finalNotifs.length);
+
+                    if (finalNotifs.length === 0) { 
+                        list.innerHTML = `<p class="text-center text-gray-500 text-xs py-4">No notifications yet</p>`; 
+                        dot.style.display = "none"; 
+                        return; 
+                    }
+                    
+                    list.innerHTML = "";
+                    finalNotifs.slice(0, 15).forEach(n => {
+                        let bg = "bg-slate-800/80", border = "border-slate-700", icon = "📢";
+                        if(n.type === 'paid') { bg = "bg-green-900/60"; border = "border-green-500/40"; icon = "✅"; }
+                        if(n.type === 'rejected') { bg = "bg-red-900/60"; border = "border-red-500/40"; icon = "❌"; }
+                        
+                        const timeStr = n.timeStamp ? new Date(n.timeStamp.seconds * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Just now';
+                        
+                        list.innerHTML += `
+                            <div class="p-3 ${bg} rounded-xl border ${border} animate-slideUp mb-2 shadow-lg">
+                                <div class="flex gap-2">
+                                    <span class="text-sm">${icon}</span>
+                                    <div class="flex-1">
+                                        <h5 class="text-[11px] font-bold text-white mb-0.5">${n.title || 'System Message'}</h5>
+                                        <p class="text-[10px] text-gray-200 leading-tight">${n.message}</p>
+                                        <p class="text-[8px] text-gray-400 mt-1 text-right italic">${timeStr}</p>
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                });
+            });
+        });
+
+        // --- LIVE STATS ---
+        const fakeNames = "Abir,Sabbir,Raihan,Sumon,Nila,Rabbi,Tania,Arif,Sujon,Kabir,Akash,Mim,Joy,Maya,Hasan,Rakib,Sakil,Sonia,Tushar,Farhan,Rahul,Amit,Rohan,Priya,Anjali,Sneha,Vikram,Arjun,Neha,Pooja,Ali,Ahmed,Hassan,Umar,Ayesha,Fatima,Imran,Bilal,Sana,Usman,Ramesh,Suresh,Deepak,Kiran,Nimal,Kasun,Perera,Sanduni".split(',');
+        function showRandomStat() {
+            const container = document.getElementById('liveStats');
+            if(activeAdminMsg) {
+                container.innerHTML = `<div class="animate-slideUp flex items-center gap-2 text-xs font-bold text-blue-400">📢 ${activeAdminMsg}</div>`;
+                setTimeout(() => { activeAdminMsg = null; }, 5000); 
+            } else {
+                const platforms = [];
+                if(adminSettings.gmailOn) platforms.push({n: "Gmail", r: adminSettings.gmailRate});
+                if(adminSettings.fbOn) platforms.push({n: "Facebook", r: adminSettings.fbRate});
+                if(adminSettings.instaOn) platforms.push({n: "Instagram", r: adminSettings.instaRate});
+                if(platforms.length > 0) {
+                    const p = platforms[Math.floor(Math.random() * platforms.length)];
+                    const name = fakeNames[Math.floor(Math.random() * fakeNames.length)];
+                    container.innerHTML = `<div class="animate-slideUp flex items-center gap-2 text-xs"><span class="text-blue-400 font-bold">${name}***</span> <span class="text-gray-300">earned $${Number(p.r).toFixed(2)} from</span> <span class="text-emerald-400 font-bold">${p.n}</span></div>`;
+                }
+            }
+            setTimeout(showRandomStat, (Math.floor(Math.random() * 20) + 5) * 1000);
+        }
+        showRandomStat();
+
+        onSnapshot(query(collection(db, "submissions"), where("userId", "==", userId)), sSnap => {
+            let t=0, p=0, pa=0, r=0, earned=0;
+            sSnap.forEach(d => {
+                const s = d.data(); t++;
+                if(s.status === "pending") p++;
+                else if(s.status === "paid") { pa++; earned += (Number(s.amount) || 0); }
+                else if(s.status === "rejected") r++;
+            });
+            onSnapshot(doc(db, "users", userId), uDoc => {
+                const refIncome = uDoc.data()?.refEarnings || 0;
+                onSnapshot(query(collection(db, "withdrawals"), where("userId", "==", userId)), wSnap => {
+                    let pW = 0; wSnap.forEach(d => { const w = d.data(); if(w.status === "pending" || w.status === "paid") pW += (Number(w.amount) || 0); });
+                    const totalBalance = Math.max(0, (earned + refIncome) - pW).toFixed(2);
+                    document.getElementById('balanceEl').innerText = totalBalance;
+                    document.getElementById('withdrawBalance').innerText = totalBalance;
+                    document.getElementById('totalEl').innerText = t;
+                    document.getElementById('pendingEl').innerText = p;
+                    document.getElementById('paidEl').innerText = pa;
+                    document.getElementById('rejectedEl').innerText = r;
+                });
+            });
+        });
+
+        onSnapshot(query(collection(db, "submissions"), where("userId", "==", userId)), snap => {
+            const body = document.getElementById('historyBody');
+            body.innerHTML = snap.empty ? "<p class='text-center text-gray-500 py-10'>No history</p>" : "";
+            const docs = []; snap.forEach(d => docs.push(d.data()));
+            docs.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+            docs.forEach(s => {
+                let borderColor = "border-yellow-500";
+                if(s.status === "paid") borderColor = "border-green-500";
+                if(s.status === "rejected") borderColor = "border-red-500";
+                body.innerHTML += `<div class="glass p-4 border-l-4 ${borderColor} animate-slideUp"><div class="flex justify-between items-center"><div><b class="text-sm">${s.type}</b><p class="text-[10px] text-gray-400">${s.details.substring(0, 20)}...</p></div><div class="text-right"><b class="text-green-400">$${Number(s.amount).toFixed(2)}</b><p class='text-[9px] uppercase font-bold opacity-70 mt-1'>${s.status}</p></div></div></div>`;
+            });
+        });
+    }
+  
+    window.showPage = (id, btn) => {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        if(btn && btn.classList.contains('nav-item')) btn.classList.add('active');
+    };
+    
+    window.toggleNotif = () => {
+        const p = document.getElementById('notifPanel');
+        const dot = document.getElementById('notifDot');
+        
+        if (p.style.display === 'block') {
+            p.style.display = 'none';
+        } else {
+            p.style.display = 'block';
+            dot.style.display = "none";
+            const currentCount = localStorage.getItem("currentNotifCount") || 0;
+            localStorage.setItem("lastSeenNotifCount", currentCount);
+            lastSeenNotifCount = parseInt(currentCount);
+        }
+    };
+    
+    window.playClick = () => { new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3').play().catch(()=>{}); };
+    window.copyRef = () => {
+        const code = document.getElementById('myRefCode').innerText;
+        if(code === "---") return;
+        navigator.clipboard.writeText(code).then(() => {
+            Swal.fire({ title: "Copied!", text: "Referral code copied!", icon: "success", toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
+        });
+    }
+    document.getElementById('taskType').onchange = (e) => {
+        const type = e.target.value;
+        const fieldsDiv = document.getElementById('taskFields');
+        const rateInfo = document.getElementById('rateInfo');
+        fieldsDiv.innerHTML = "";
+        if(!type) return rateInfo.classList.add('hidden');
+        let rate = (type === "Gmail") ? adminSettings.gmailRate : (type === "Facebook" ? adminSettings.fbRate : adminSettings.instaRate);
+        document.getElementById('liveRate').innerText = Number(rate).toFixed(2);
+        rateInfo.classList.remove('hidden');
+        const fields = type === "Gmail" ? ["Email", "Password", "Recovery mail"] : (type === "Facebook" ? ["Facebook Gmail", "Facebook Password", "Facebook 2FA Code"] : ["Instagram Gmail", "Instagram Password"]);
+        fields.forEach(f => fieldsDiv.innerHTML += `<input class="taskInput w-full p-4 rounded-xl outline-none" placeholder="${f}">`);
+    };
+    window.submitTask = async () => {
+        const type = document.getElementById('taskType').value;
+        const inputs = [...document.querySelectorAll('.taskInput')];
+        if(!type || inputs.some(i => !i.value.trim())) return Swal.fire("Error", "Fill all fields", "warning");
+        let rate = type === "Gmail" ? adminSettings.gmailRate : (type === "Facebook" ? adminSettings.fbRate : adminSettings.instaRate);
+        try {
+            await addDoc(collection(db, "submissions"), { userId, type, details: inputs.map(i => i.value).join(' | '), amount: Number(rate), status: "pending", createdAt: serverTimestamp() });
+            Swal.fire("Success", "Task Sent", "success");
+            showPage('history', document.querySelectorAll('.nav-item')[2]);
+        } catch(e) { Swal.fire("Error", "Failed to submit", "error"); }
+    };
+    window.confirmWithdraw = async () => {
+        const amt = Number(document.getElementById('withdrawAmount').value);
+        const acc = document.getElementById('withdrawAccount').value.trim();
+        const mtd = document.getElementById('withdrawMethod').value;
+        const bal = Number(document.getElementById('balanceEl').innerText);
+        if(amt < (adminSettings.minWithdraw || 5)) return Swal.fire("Error", `Minimum withdraw $${adminSettings.minWithdraw}`, "error");
+        if(amt > bal) return Swal.fire("Error", "Insufficient Balance", "error");
+        if(!acc) return Swal.fire("Error", "Enter account info", "warning");
+        await addDoc(collection(db, "withdrawals"), { userId, amount: amt, method: mtd, account: acc, status: "pending", createdAt: serverTimestamp() });
+        Swal.fire("Success", "Request Sent", "success");
+        document.getElementById('withdrawAmount').value = "";
+        showPage('dashboard', document.querySelectorAll('.nav-item')[0]);
+    };
+    setInterval(() => { document.getElementById('liveClock').innerText = new Date().toLocaleTimeString(); }, 1000);
+</script>
+</body>
+</html>
